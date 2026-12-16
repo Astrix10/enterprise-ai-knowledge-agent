@@ -2,7 +2,7 @@
 
 An enterprise-oriented knowledge assistant prototype that ingests internal documents and prepares searchable context for source-cited answers using Retrieval-Augmented Generation (RAG).
 
-> **Project status:** The database-backed ingestion milestone is implemented. This is a development prototype, not a production-ready secure knowledge platform. Authentication, authorization, semantic embeddings, retrieval and LLM answer generation are still pending.
+> **Project status:** Database-backed PDF/DOCX ingestion, configurable embeddings and pgvector similarity retrieval are implemented. This remains a development prototype, not a production-ready secure knowledge platform. Authentication, authorization and LLM answer generation are not yet implemented.
 
 ## Implemented
 
@@ -10,23 +10,26 @@ An enterprise-oriented knowledge assistant prototype that ingests internal docum
 - Configurable upload-size validation and unsupported-file rejection.
 - Page-aware extraction, overlapping text chunking and source metadata.
 - SQLAlchemy persistence for document metadata and extracted chunks.
-- PostgreSQL/pgvector Alembic migration using a 16-dimensional development vector.
+- Configurable embedding provider: deterministic development adapter or local Sentence Transformers model.
+- PostgreSQL/pgvector cosine-similarity retrieval endpoint with source metadata.
+- Alembic migration to 384-dimensional vectors.
 - Document metadata list and detail endpoints.
-- Unit tests for ingestion orchestration and model metadata.
 - React + TypeScript starter workspace and GitHub Actions CI.
 
 ## Architecture
 
 ```text
-React + TypeScript -> FastAPI document APIs
+React + TypeScript -> FastAPI document and retrieval APIs
                          |
-PDF/DOCX -> extraction -> page-aware chunking -> development embedding adapter
-                         |
-                SQLAlchemy transaction
-                         |
-                PostgreSQL + pgvector
+PDF/DOCX -> extraction -> page-aware chunking -> embedding provider
+                         |                         |
+                SQLAlchemy transaction       384D vectors
+                         |                         |
+                PostgreSQL + pgvector <- cosine similarity search
+                                                    |
+                                      source passages + page metadata
 
-Future: real embeddings -> authorized retrieval -> LLM provider -> cited answer
+Future: authentication/authorization -> LLM generation -> citation validation
 ```
 
 ## Prerequisites
@@ -60,12 +63,14 @@ python -m venv .venv
 # Windows PowerShell: .venv\\Scripts\\Activate.ps1
 # macOS/Linux: source .venv/bin/activate
 python -m pip install --upgrade pip
-pip install -e ".[dev]"
+pip install -e ".[dev,ml]"
 alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
-API docs: `http://127.0.0.1:8000/docs`. Upload PDF/DOCX through `POST /api/v1/documents/upload`.
+The first semantic-model use may download model weights. Set `EMBEDDING_PROVIDER=sentence-transformers` in `.env` to enable semantic embeddings; the default `development` provider is deterministic but not semantic. API docs: `http://127.0.0.1:8000/docs`.
+
+Upload PDF/DOCX through `POST /api/v1/documents/upload`, then search with `POST /api/v1/retrieval/search`.
 
 ### 4. Start the frontend
 
@@ -81,11 +86,11 @@ ruff check .
 
 ## Important limitations
 
+- Existing 16-dimensional development vectors are cleared by migration 0002 because they cannot be converted into semantic 384-dimensional vectors. Re-upload documents after migration.
 - Original file bytes are not retained; only metadata, extracted text and vectors are persisted.
-- The deterministic SHA-256 vector adapter is for wiring/tests only; it is not semantic.
-- Vector width is 16 in this milestone. A real model requires a matching migration.
-- Document APIs have no authentication, tenant isolation or document-level authorization. Keep this service local and do not upload confidential documents.
-- Semantic retrieval, LLM generation, object storage, malware scanning, rate limits and audit logging remain future work.
+- The deterministic SHA-256 vector adapter is for wiring/tests only; use the optional Sentence Transformers provider for semantic retrieval.
+- Retrieval currently searches all indexed documents. Authentication, tenant isolation and document-level authorization are not implemented. Keep the service local and do not upload confidential documents.
+- Retrieval returns evidence passages only; LLM generation and citation validation remain future work. Object storage, malware scanning, rate limits and audit logging are also pending.
 
 ## Development history
 
