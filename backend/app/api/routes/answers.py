@@ -31,7 +31,10 @@ def ask_knowledge(
     except RuntimeError as error:
         raise HTTPException(status_code=503, detail=str(error)) from error
     except (ValueError, LLMProviderError) as error:
-        raise HTTPException(status_code=502, detail="Answer provider returned an invalid response") from error
+        raise HTTPException(
+            status_code=502,
+            detail="Answer provider returned an invalid response",
+        ) from error
     return AskResponse(
         answer=result.answer,
         sources=[
