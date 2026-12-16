@@ -42,6 +42,6 @@ def test_retrieval_requires_tenant_scope_in_query() -> None:
     tenant_id = uuid4()
     service = VectorRetrievalService(FakeEmbedder())
     assert service.search(session, "leave policy", tenant_id) == []
-    compiled = str(session.statement.compile(compile_kwargs={"literal_binds": True}))
-    assert str(tenant_id) in compiled
-    assert "documents.tenant_id" in compiled
+    compiled = session.statement.compile()
+    assert "documents.tenant_id" in str(compiled)
+    assert tenant_id in compiled.params.values()
