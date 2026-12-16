@@ -7,7 +7,9 @@ interface UserProfile { id: string; tenant_id: string; email: string; full_name:
 interface AuthResponse { access_token: string; expires_in: number; user: UserProfile; }
 interface DocumentRecord { id: string; filename: string; status: string; created_at: string; }
 interface AnswerSource { document_id: string; filename: string; page_number: number; chunk_index: number; }
-interface AskResponse { answer: string; sources: AnswerSource[]; }\ninterface WorkspaceMember { id: string; email: string; full_name: string; role: string; }\ninterface AuditEvent { id: string; action: string; resource_type: string; created_at: string; }
+interface AskResponse { answer: string; sources: AnswerSource[]; }
+interface WorkspaceMember { id: string; email: string; full_name: string; role: string; }
+interface AuditEvent { id: string; action: string; resource_type: string; created_at: string; }
 
 async function apiRequest<T>(path: string, token: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
@@ -36,7 +38,12 @@ export default function App() {
   const [answer, setAnswer] = useState<AskResponse | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");\n  const [members, setMembers] = useState<WorkspaceMember[]>([]);\n  const [auditEvents, setAuditEvents] = useState<AuditEvent[]>([]);\n  const [memberName, setMemberName] = useState("");\n  const [memberEmail, setMemberEmail] = useState("");\n  const [memberPassword, setMemberPassword] = useState("");
+  const [notice, setNotice] = useState("");
+  const [members, setMembers] = useState<WorkspaceMember[]>([]);
+  const [auditEvents, setAuditEvents] = useState<AuditEvent[]>([]);
+  const [memberName, setMemberName] = useState("");
+  const [memberEmail, setMemberEmail] = useState("");
+  const [memberPassword, setMemberPassword] = useState("");
 
   function clearSession(): void {
     localStorage.removeItem("knowledge_agent_token");
@@ -60,7 +67,37 @@ export default function App() {
     return () => { active = false; };
   }, [token]);
 
-  useEffect(() => {\n    if (!token || user?.role !== "admin") return;\n    let active = true;\n    Promise.all([\n      apiRequest<WorkspaceMember[]>("/auth/users", token),\n      apiRequest<AuditEvent[]>("/audit/events?limit=20", token),\n    ]).then(([workspaceMembers, events]) => {\n      if (active) { setMembers(workspaceMembers); setAuditEvents(events); }\n    }).catch((reason: unknown) => {\n      if (active) setError(reason instanceof Error ? reason.message : "Could not load workspace administration.");\n    });\n    return () => { active = false; };\n  }, [token, user?.role]);\n\n  async function createMember(event: FormEvent<HTMLFormElement>): Promise<void> {\n    event.preventDefault();\n    if (!token) return;\n    setBusy(true); setError(""); setNotice("");\n    try {\n      await apiRequest<WorkspaceMember>("/auth/users", token, {\n        method: "POST", body: JSON.stringify({ full_name: memberName, email: memberEmail, password: memberPassword }),\n      });\n      setMembers(await apiRequest<WorkspaceMember[]>("/auth/users", token));\n      setMemberName(""); setMemberEmail(""); setMemberPassword("");\n      setNotice("Workspace member created.");\n    } catch (reason) {\n      setError(reason instanceof Error ? reason.message : "Could not create workspace member.");\n    } finally { setBusy(false); }\n  }\n\n  async function handleAuth(event: FormEvent<HTMLFormElement>): Promise<void> {
+  useEffect(() => {
+    if (!token || user?.role !== "admin") return;
+    let active = true;
+    Promise.all([
+      apiRequest<WorkspaceMember[]>("/auth/users", token),
+      apiRequest<AuditEvent[]>("/audit/events?limit=20", token),
+    ]).then(([workspaceMembers, events]) => {
+      if (active) { setMembers(workspaceMembers); setAuditEvents(events); }
+    }).catch((reason: unknown) => {
+      if (active) setError(reason instanceof Error ? reason.message : "Could not load workspace administration.");
+    });
+    return () => { active = false; };
+  }, [token, user?.role]);
+
+  async function createMember(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    if (!token) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await apiRequest<WorkspaceMember>("/auth/users", token, {
+        method: "POST", body: JSON.stringify({ full_name: memberName, email: memberEmail, password: memberPassword }),
+      });
+      setMembers(await apiRequest<WorkspaceMember[]>("/auth/users", token));
+      setMemberName(""); setMemberEmail(""); setMemberPassword("");
+      setNotice("Workspace member created.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not create workspace member.");
+    } finally { setBusy(false); }
+  }
+
+  async function handleAuth(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault(); setBusy(true); setError("");
     try {
       const path = mode === "register" ? "/auth/register" : "/auth/login";
@@ -176,7 +213,19 @@ export default function App() {
         <section className="notice"><div><span className="muted">WORKSPACE</span><strong>{user.full_name} · {user.role}</strong>
           <p>Documents and retrieval are scoped to your tenant.</p></div><span className="pending">{documents.length} indexed documents</span>
         </section>
-        {user.role === "admin" && <section className="sources">\n          <div className="sources-heading"><div><p className="overline">WORKSPACE ADMINISTRATION</p><h3>Team members</h3></div><span className="muted">ADMIN ONLY</span></div>\n          <form className="upload-form" onSubmit={createMember}>\n            <label className="file-picker">Full name<input required minLength={2} value={memberName} onChange={(event) => setMemberName(event.target.value)} /></label>\n            <label className="file-picker">Email<input type="email" required value={memberEmail} onChange={(event) => setMemberEmail(event.target.value)} /></label>\n            <label className="file-picker">Temporary password<input type="password" required minLength={12} value={memberPassword} onChange={(event) => setMemberPassword(event.target.value)} /></label>\n            <button className="secondary-button" type="submit" disabled={busy}>Add member ↗</button>\n          </form>\n          <div className="document-list">{members.map((member) => <article className="source-card" key={member.id}><span className="file-type">USER</span><div><strong>{member.full_name}</strong><small>{member.email} · {member.role}</small></div></article>)}</div>\n          <div className="sources-heading" style={{ marginTop: 28 }}><div><p className="overline">SECURITY ACTIVITY</p><h3>Recent audit events</h3></div></div>\n          <div className="document-list">{auditEvents.map((event) => <article className="source-card" key={event.id}><span className="file-type">LOG</span><div><strong>{event.action}</strong><small>{event.resource_type} · {new Date(event.created_at).toLocaleString()}</small></div></article>)}</div>\n        </section>}\n        <section id="documents" className="sources">
+        {user.role === "admin" && <section className="sources">
+          <div className="sources-heading"><div><p className="overline">WORKSPACE ADMINISTRATION</p><h3>Team members</h3></div><span className="muted">ADMIN ONLY</span></div>
+          <form className="upload-form" onSubmit={createMember}>
+            <label className="file-picker">Full name<input required minLength={2} value={memberName} onChange={(event) => setMemberName(event.target.value)} /></label>
+            <label className="file-picker">Email<input type="email" required value={memberEmail} onChange={(event) => setMemberEmail(event.target.value)} /></label>
+            <label className="file-picker">Temporary password<input type="password" required minLength={12} value={memberPassword} onChange={(event) => setMemberPassword(event.target.value)} /></label>
+            <button className="secondary-button" type="submit" disabled={busy}>Add member ↗</button>
+          </form>
+          <div className="document-list">{members.map((member) => <article className="source-card" key={member.id}><span className="file-type">USER</span><div><strong>{member.full_name}</strong><small>{member.email} · {member.role}</small></div></article>)}</div>
+          <div className="sources-heading" style={{ marginTop: 28 }}><div><p className="overline">SECURITY ACTIVITY</p><h3>Recent audit events</h3></div></div>
+          <div className="document-list">{auditEvents.map((event) => <article className="source-card" key={event.id}><span className="file-type">LOG</span><div><strong>{event.action}</strong><small>{event.resource_type} · {new Date(event.created_at).toLocaleString()}</small></div></article>)}</div>
+        </section>}
+        <section id="documents" className="sources">
           <div className="sources-heading"><div><p className="overline">KNOWLEDGE LIBRARY</p><h3>Your documents</h3></div><span className="muted">PDF · DOCX</span></div>
           <form className="upload-form" onSubmit={uploadDocument}>
             <label className="file-picker">Choose a PDF or DOCX<input name="document" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required /></label>
