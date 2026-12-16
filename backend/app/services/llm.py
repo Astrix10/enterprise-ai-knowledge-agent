@@ -21,11 +21,11 @@ class OpenAICompatibleProvider:
         """Initialize the optional SDK client with runtime-only credentials."""
         from openai import OpenAI
 
-        self._client = OpenAI(api_key=api_key, base_url=base_url)
+        self._client = OpenAI(api_key=api_key, base_url=base_url, timeout=45.0, max_retries=1)
         self._model = model
 
     def generate(self, prompt: str) -> str:
-        """Generate a concise answer; provider errors are handled by the API boundary."""
+        """Generate a concise answer using only supplied evidence."""
         response = self._client.chat.completions.create(
             model=self._model,
             temperature=0.1,
@@ -49,7 +49,7 @@ def get_llm_provider() -> LLMProvider:
     """Load the configured provider lazily and fail clearly when it is not configured."""
     settings = get_settings()
     if settings.llm_provider != "openai":
-        raise RuntimeError("LLM is not configured. Set LLM_PROVIDER=openai and provide LLM_API_KEY.")
+        raise RuntimeError("LLM is disabled. Configure LLM_PROVIDER=openai to enable answers.")
     if not settings.llm_api_key or not settings.llm_model:
         raise RuntimeError("LLM_API_KEY and LLM_MODEL are required when LLM_PROVIDER=openai.")
     return OpenAICompatibleProvider(settings.llm_api_key, settings.llm_model, settings.llm_base_url)
