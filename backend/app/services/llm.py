@@ -25,7 +25,12 @@ class OpenAICompatibleProvider:
         """Initialize the optional SDK client with runtime-only credentials."""
         from openai import OpenAI
 
-        self._client = OpenAI(api_key=api_key, base_url=base_url or None, timeout=45.0, max_retries=1)
+        self._client = OpenAI(
+            api_key=api_key,
+            base_url=base_url or None,
+            timeout=45.0,
+            max_retries=1,
+        )
         self._model = model
 
     def generate(self, prompt: str) -> str:
