@@ -93,7 +93,7 @@ the endpoints documented at `http://127.0.0.1:8000/docs`.
 | POST | `/api/v1/auth/login` | Obtain JWT access token |
 | GET | `/api/v1/auth/me` | Current user profile |
 | POST | `/api/v1/auth/users` | Create a tenant member (admin only) |
-| GET | `/api/v1/auth/users` | List tenant members (admin only) |
+| GET | `/api/v1/auth/users` | List tenant members (admin only) |\n| GET | `/api/v1/audit/events` | List tenant audit events (admin only) |
 | POST | `/api/v1/documents/upload` | Upload PDF/DOCX |
 | GET | `/api/v1/documents` | List tenant documents |
 | GET | `/api/v1/documents/{id}` | Read tenant document metadata |
