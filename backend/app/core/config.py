@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     api_v1_prefix: str = "/api/v1"
     database_url: str = "postgresql+psycopg://knowledge_agent:change-me-locally@localhost:5432/knowledge_agent"
     cors_origins: str = "http://localhost:5173"
+    max_upload_bytes: int = 10 * 1024 * 1024
 
     model_config = SettingsConfigDict(
         env_file=".env",
