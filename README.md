@@ -12,7 +12,7 @@ An enterprise-oriented knowledge assistant prototype that ingests documents, iso
 - Workspace registration, login, tenant administrator member management, Argon2 password hashing and signed JWT access tokens.
 - Tenant-scoped document listing, details, deletion and retrieval.
 - Optional LLM answer generation with evidence-only prompting and citation validation.
-- Alembic migrations, unit tests, React + TypeScript starter workspace and CI workflow.
+- Private original-document storage through local filesystem or optional S3-compatible storage.\n- Tenant-scoped audit events for registration, login, member creation and document lifecycle actions.\n- Admin UI for workspace members and recent audit activity.\n- Per-process API throttling for authentication, uploads and question generation, plus baseline security headers.\n- Alembic migrations, unit tests, React + TypeScript workspace and CI workflow.
 
 ## Architecture
 
