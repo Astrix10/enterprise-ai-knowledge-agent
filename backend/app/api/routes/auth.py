@@ -16,6 +16,7 @@ from app.core.security import (
 )
 from app.db.session import get_db
 from app.models.identity import Tenant, User
+from app.services.audit import record_audit_event
 from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserResponse
 from app.schemas.team import CreateMemberRequest
 
@@ -42,6 +43,11 @@ def register(
         role="admin",
     )
     session.add(user)
+    session.flush()
+    record_audit_event(
+        session, tenant_id=tenant.id, actor_id=user.id,
+        action="workspace.registered", resource_type="tenant", resource_id=tenant.id,
+    )
     session.commit()
     session.refresh(user)
     settings = get_settings()
@@ -65,6 +71,11 @@ def login(
     valid = verify_password(request.password, password_hash)
     if user is None or not valid or not user.is_active:
         raise HTTPException(status_code=401, detail="Invalid email or password")
+    record_audit_event(
+        session, tenant_id=user.tenant_id, actor_id=user.id,
+        action="auth.login", resource_type="user", resource_id=user.id,
+    )
+    session.commit()
     settings = get_settings()
     return TokenResponse(
         access_token=create_access_token(user.id, user.tenant_id, user.role),
@@ -97,6 +108,11 @@ def create_workspace_member(
         role="member",
     )
     session.add(member)
+    session.flush()
+    record_audit_event(
+        session, tenant_id=admin.tenant_id, actor_id=admin.id,
+        action="workspace.member_created", resource_type="user", resource_id=member.id,
+    )
     session.commit()
     session.refresh(member)
     return UserResponse.model_validate(member)
