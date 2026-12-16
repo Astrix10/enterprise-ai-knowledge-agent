@@ -12,11 +12,11 @@ from app.core.config import get_settings
 from app.db.session import get_db
 from app.models.document import Document
 from app.models.identity import User
-from app.services.audit import record_audit_event
-from app.services.storage import get_document_storage
 from app.schemas.document import DocumentSummary, DocumentUploadResponse
+from app.services.audit import record_audit_event
 from app.services.document_extractor import UnsupportedDocumentError
 from app.services.ingestion import DocumentIngestionService
+from app.services.storage import get_document_storage
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
