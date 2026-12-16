@@ -8,7 +8,12 @@ from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user, require_admin
 from app.core.config import get_settings
-from app.core.security import DUMMY_PASSWORD_HASH, create_access_token, hash_password, verify_password
+from app.core.security import (
+    DUMMY_PASSWORD_HASH,
+    create_access_token,
+    hash_password,
+    verify_password,
+)
 from app.db.session import get_db
 from app.models.identity import Tenant, User
 from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserResponse
@@ -72,7 +77,6 @@ def login(
 def current_user(user: Annotated[User, Depends(get_current_user)]) -> UserResponse:
     """Return the profile associated with the validated bearer token."""
     return UserResponse.model_validate(user)
-
 
 
 @router.post("/users", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
