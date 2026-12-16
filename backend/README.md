@@ -1,6 +1,6 @@
 # Backend
 
-FastAPI service for document ingestion and grounded knowledge queries.
+FastAPI service for document ingestion and pgvector similarity retrieval.
 
 ## Local setup
 
@@ -17,12 +17,18 @@ python -m venv .venv
 # Windows PowerShell: .venv\\Scripts\\Activate.ps1
 # macOS/Linux: source .venv/bin/activate
 python -m pip install --upgrade pip
-pip install -e ".[dev]"
+pip install -e ".[dev,ml]"
 alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
-Open `http://127.0.0.1:8000/docs`. Upload PDF/DOCX files using `POST /api/v1/documents/upload`.
+Set `EMBEDDING_PROVIDER=sentence-transformers` in the root `.env` file to use the local
+`all-MiniLM-L6-v2` semantic model. Its first use may download model weights. The default
+`development` provider creates deterministic, non-semantic vectors.
+
+Open `http://127.0.0.1:8000/docs`. Upload PDF/DOCX files using
+`POST /api/v1/documents/upload`, then retrieve relevant passages with
+`POST /api/v1/retrieval/search`.
 
 ## Checks
 
@@ -34,7 +40,10 @@ alembic history
 
 ## Current limitations
 
-- Original file bytes are not retained; metadata, extracted text chunks and development vectors are stored.
-- The deterministic embedding adapter is not semantic and must be replaced before relevance evaluation.
-- Document endpoints are unauthenticated and intended only for local development.
-- Vector dimension is fixed at 16; a production embedding model requires a coordinated schema migration.
+- Migration 0002 changes vectors from 16 to 384 dimensions and clears incompatible development
+  vectors. Re-upload documents after migrating.
+- Original file bytes are not retained; metadata, extracted text chunks and vectors are stored.
+- Retrieval is not authenticated or tenant-aware and currently searches every indexed document.
+  Keep this service local and do not upload confidential documents.
+- The retrieval API returns evidence passages; LLM answer generation and citation validation are
+  not yet implemented.
