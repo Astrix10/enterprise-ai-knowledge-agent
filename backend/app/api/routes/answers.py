@@ -11,7 +11,7 @@ from app.models.identity import User
 from app.schemas.answer import AnswerSource, AskRequest, AskResponse
 from app.services.answering import GroundedAnswerService
 from app.services.embedding import get_embedding_provider
-from app.services.llm import get_llm_provider
+from app.services.llm import LLMProviderError, get_llm_provider
 
 router = APIRouter(prefix="/knowledge", tags=["knowledge"])
 
@@ -28,7 +28,7 @@ def ask_knowledge(
         result = service.answer(session, user.tenant_id, request.question, request.top_k)
     except RuntimeError as error:
         raise HTTPException(status_code=503, detail=str(error)) from error
-    except ValueError as error:
+    except (ValueError, LLMProviderError) as error:
         raise HTTPException(status_code=502, detail="Answer provider returned an invalid response") from error
     return AskResponse(
         answer=result.answer,
