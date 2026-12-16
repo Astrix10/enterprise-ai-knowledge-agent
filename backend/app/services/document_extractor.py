@@ -44,7 +44,11 @@ class DocumentExtractor:
                 ]
 
         document = Document(BytesIO(content))
-        paragraphs = [paragraph.text.strip() for paragraph in document.paragraphs if paragraph.text.strip()]
+        paragraphs = [
+            paragraph.text.strip()
+            for paragraph in document.paragraphs
+            if paragraph.text.strip()
+        ]
         if not paragraphs:
             return []
         return [ExtractedPage(page_number=1, text="\n".join(paragraphs))]
