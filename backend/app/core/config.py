@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://knowledge_agent:change-me-locally@localhost:5432/knowledge_agent"
     cors_origins: str = "http://localhost:5173"
     max_upload_bytes: int = 10 * 1024 * 1024
+    embedding_provider: str = "development"
+    embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    embedding_dimensions: int = 384
 
     model_config = SettingsConfigDict(
         env_file=".env",
