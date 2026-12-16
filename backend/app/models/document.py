@@ -33,7 +33,7 @@ class Document(Base):
 
 
 class DocumentChunk(Base):
-    """Text segment with source page, ordering and a development vector."""
+    """Text segment with source page, ordering and an optional semantic vector."""
 
     __tablename__ = "document_chunks"
 
@@ -46,5 +46,5 @@ class DocumentChunk(Base):
     chunk_index: Mapped[int] = mapped_column(Integer, nullable=False)
     page_number: Mapped[int] = mapped_column(Integer, nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
-    embedding: Mapped[list[float]] = mapped_column(Vector(16), nullable=False)
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(384), nullable=True)
     document: Mapped[Document] = relationship(back_populates="chunks")
