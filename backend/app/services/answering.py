@@ -72,6 +72,15 @@ class GroundedAnswerService:
         if referenced - valid_indices:
             raise ValueError("The language model returned a citation outside the evidence set")
         if not referenced:
+            normalized_answer = answer.casefold()
+            abstention_markers = (
+                "insufficient evidence",
+                "not enough information",
+                "cannot answer",
+                "could not find",
+            )
+            if any(marker in normalized_answer for marker in abstention_markers):
+                return GroundedAnswer(answer=answer, sources=[])
             raise ValueError("The language model did not cite any retrieved evidence")
         sources = [
             CitedSource(
