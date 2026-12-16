@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://knowledge_agent:change-me-locally@localhost:5432/knowledge_agent"
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     max_upload_bytes: int = 10 * 1024 * 1024
+    storage_provider: Literal["local", "s3"] = "local"
+    storage_local_path: str = "./var/documents"
+    s3_bucket: str = ""
+    s3_endpoint_url: str | None = None
     embedding_provider: Literal["development", "sentence-transformers"] = "development"
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
     jwt_secret_key: str = "dev-only-secret"
