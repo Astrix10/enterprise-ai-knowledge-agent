@@ -12,6 +12,8 @@ from app.core.config import get_settings
 from app.db.session import get_db
 from app.models.document import Document
 from app.models.identity import User
+from app.services.audit import record_audit_event
+from app.services.storage import get_document_storage
 from app.schemas.document import DocumentSummary, DocumentUploadResponse
 from app.services.document_extractor import UnsupportedDocumentError
 from app.services.ingestion import DocumentIngestionService
@@ -41,6 +43,7 @@ async def upload_document(
         )
     if not content:
         raise HTTPException(status_code=422, detail="Uploaded file is empty")
+    storage_key: str | None = None
     try:
         document = DocumentIngestionService().ingest(
             session,
@@ -49,6 +52,13 @@ async def upload_document(
             content,
             tenant_id=user.tenant_id,
             owner_id=user.id,
+        )
+        storage_key = get_document_storage().put(user.tenant_id, document.id, content)
+        document.storage_key = storage_key
+        record_audit_event(
+            session, tenant_id=user.tenant_id, actor_id=user.id,
+            action="document.uploaded", resource_type="document", resource_id=document.id,
+            metadata={"filename": filename, "bytes": len(content)},
         )
         session.commit()
         session.refresh(document)
@@ -60,6 +70,11 @@ async def upload_document(
         raise HTTPException(status_code=422, detail=str(error)) from error
     except Exception:
         session.rollback()
+        if storage_key is not None:
+            try:
+                get_document_storage().delete(storage_key)
+            except Exception:
+                pass
         raise
     finally:
         await file.close()
@@ -115,5 +130,13 @@ def delete_document(
     row = session.scalar(statement)
     if row is None or (user.role != "admin" and row.owner_id != user.id):
         raise HTTPException(status_code=404, detail="Document not found")
+    storage_key = row.storage_key
+    record_audit_event(
+        session, tenant_id=user.tenant_id, actor_id=user.id,
+        action="document.deleted", resource_type="document", resource_id=row.id,
+        metadata={"filename": row.filename},
+    )
     session.delete(row)
     session.commit()
+    if storage_key:
+        get_document_storage().delete(storage_key)
