@@ -1,4 +1,6 @@
-"""Coordinate extraction, chunking, embedding and persistence."""
+"""Coordinate extraction, chunking, embedding and tenant-owned persistence."""
+
+from uuid import UUID
 
 from sqlalchemy.orm import Session
 
@@ -23,12 +25,16 @@ class DocumentIngestionService:
         filename: str,
         content_type: str,
         content: bytes,
+        tenant_id: UUID,
+        owner_id: UUID,
     ) -> Document:
-        """Extract, chunk and persist a document; caller controls commit and rollback."""
+        """Extract, chunk and persist within the authenticated tenant's ownership boundary."""
         pages = self.extractor.extract(filename, content)
         if not pages:
             raise ValueError("No extractable text was found in the uploaded document")
         document = Document(
+            tenant_id=tenant_id,
+            owner_id=owner_id,
             filename=filename,
             content_type=content_type,
             status="processing",
