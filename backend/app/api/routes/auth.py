@@ -16,9 +16,9 @@ from app.core.security import (
 )
 from app.db.session import get_db
 from app.models.identity import Tenant, User
-from app.services.audit import record_audit_event
 from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserResponse
 from app.schemas.team import CreateMemberRequest
+from app.services.audit import record_audit_event
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
