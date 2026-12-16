@@ -24,7 +24,7 @@ class FakeSession:
 
 
 def test_ingestion_persists_page_aware_chunks() -> None:
-    """The pipeline should preserve page metadata and generate a fixed-width vector."""
+    """The pipeline should preserve page metadata and generate a 384-dimensional vector."""
     session = FakeSession()
     service = DocumentIngestionService()
     service.extractor = SimpleNamespace(
@@ -33,11 +33,11 @@ def test_ingestion_persists_page_aware_chunks() -> None:
     service.chunker = SimpleNamespace(
         split=lambda *_: [SimpleNamespace(index=0, text="Text here")]
     )
-    service.embedder = SimpleNamespace(embed=lambda *_: [0.0] * 16)
+    service.embedder = SimpleNamespace(embed=lambda *_: [0.0] * 384)
     document = service.ingest(session, "guide.pdf", "application/pdf", b"pdf")
     assert document.status == "processed" and document.chunk_count == 1
     assert session.items[1].page_number == 3
-    assert len(session.items[1].embedding) == 16
+    assert len(session.items[1].embedding) == 384
 
 
 def test_ingestion_rejects_empty_extraction() -> None:
