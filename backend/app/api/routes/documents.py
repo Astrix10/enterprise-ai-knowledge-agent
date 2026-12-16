@@ -35,7 +35,10 @@ async def upload_document(
         raise HTTPException(status_code=415, detail="Only PDF and DOCX files are supported")
     content = await file.read(settings.max_upload_bytes + 1)
     if len(content) > settings.max_upload_bytes:
-        raise HTTPException(status_code=413, detail="Uploaded file exceeds the configured size limit")
+        raise HTTPException(
+            status_code=413,
+            detail="Uploaded file exceeds the configured size limit",
+        )
     if not content:
         raise HTTPException(status_code=422, detail="Uploaded file is empty")
     try:
@@ -61,7 +64,10 @@ async def upload_document(
     finally:
         await file.close()
     return DocumentUploadResponse(
-        id=document.id, filename=document.filename, status=document.status, created_at=document.created_at
+        id=document.id,
+        filename=document.filename,
+        status=document.status,
+        created_at=document.created_at,
     )
 
 
