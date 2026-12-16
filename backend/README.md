@@ -33,9 +33,10 @@ before deploying anywhere outside a local environment.
 2. Sign in with `POST /api/v1/auth/login` and copy the returned bearer token.
 3. Send `Authorization: Bearer <token>` for all document and retrieval routes.
 4. Upload PDF/DOCX using `POST /api/v1/documents/upload`.
-5. List documents with `GET /api/v1/documents`.
-6. Search evidence with `POST /api/v1/retrieval/search`.
-7. Ask a grounded question with `POST /api/v1/knowledge/ask`.
+5. Administrators can create/list workspace members with `POST /api/v1/auth/users` and `GET /api/v1/auth/users`.
+6. List documents with `GET /api/v1/documents`.
+7. Search evidence with `POST /api/v1/retrieval/search`.
+8. Ask a grounded question with `POST /api/v1/knowledge/ask`.
 
 OpenAPI docs: `http://127.0.0.1:8000/docs`.
 
@@ -60,8 +61,9 @@ alembic history
 - Passwords are Argon2-hashed. Access tokens are signed JWTs with a 30-minute default lifetime.
 - Every document list/detail/delete and vector-search operation applies the authenticated tenant ID.
   Tenant administrators can delete any tenant document; members can delete only their own.
-- New self-service registrations create separate tenants. There is not yet a password-reset,
-  refresh-token, invite-email, SSO or tenant-admin management console.
+- New self-service registrations create separate tenants. Admins can create member accounts in
+  their own tenant. Password reset, refresh-token, invite-email, SSO and role editing are not yet
+  implemented.
 - Existing documents in the legacy tenant require a controlled data migration to a real tenant.
 - The OpenAI-compatible answer adapter is optional and disabled by default. Answers are generated
   from retrieved passages only; unsupported citations are rejected. LLM output still requires
