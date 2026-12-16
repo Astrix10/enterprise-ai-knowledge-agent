@@ -1,21 +1,21 @@
-"""Coordinate extraction, chunking, development embeddings and persistence."""
+"""Coordinate extraction, chunking, embedding and persistence."""
 
 from sqlalchemy.orm import Session
 
 from app.models.document import Document, DocumentChunk
 from app.services.chunking import TextChunker
 from app.services.document_extractor import DocumentExtractor
-from app.services.embedding import DeterministicDevelopmentEmbedder
+from app.services.embedding import EmbeddingProvider, get_embedding_provider
 
 
 class DocumentIngestionService:
     """Persist metadata and page-aware chunks in the caller's transaction."""
 
-    def __init__(self, extractor=None, chunker=None, embedder=None) -> None:
+    def __init__(self, extractor=None, chunker=None, embedder: EmbeddingProvider | None = None) -> None:
         """Allow pipeline components to be replaced in isolated unit tests."""
         self.extractor = extractor or DocumentExtractor()
         self.chunker = chunker or TextChunker()
-        self.embedder = embedder or DeterministicDevelopmentEmbedder(dimensions=16)
+        self.embedder = embedder or get_embedding_provider()
 
     def ingest(
         self,
