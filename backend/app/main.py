@@ -4,7 +4,6 @@ This module deliberately keeps application construction separate from domain ser
 create an isolated ASGI application without starting external infrastructure.
 """
 
-from collections import defaultdict
 from threading import Lock
 from time import monotonic
 
