@@ -69,4 +69,4 @@ def get_embedding_provider() -> EmbeddingProvider:
     settings = get_settings()
     if settings.embedding_provider == "sentence-transformers":
         return SentenceTransformerEmbedder(settings.embedding_model)
-    return DeterministicDevelopmentEmbedder(dimensions=settings.embedding_dimensions)
+    return DeterministicDevelopmentEmbedder(dimensions=384)
