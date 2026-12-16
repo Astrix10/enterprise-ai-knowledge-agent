@@ -1,6 +1,5 @@
 """Move development vectors to the 384-dimensional MiniLM embedding width."""
 
-import sqlalchemy as sa
 from alembic import op
 from pgvector.sqlalchemy import Vector
 
