@@ -9,7 +9,7 @@ An enterprise-oriented knowledge assistant prototype that ingests documents, iso
 - FastAPI multipart upload for PDF/DOCX with size/type validation.
 - Page-aware extraction, overlapping chunking and 384-dimensional embeddings.
 - PostgreSQL/pgvector persistence and cosine-similarity retrieval.
-- Workspace registration, login, Argon2 password hashing and signed JWT access tokens.
+- Workspace registration, login, tenant administrator member management, Argon2 password hashing and signed JWT access tokens.
 - Tenant-scoped document listing, details, deletion and retrieval.
 - Optional LLM answer generation with evidence-only prompting and citation validation.
 - Alembic migrations, unit tests, React + TypeScript starter workspace and CI workflow.
@@ -92,6 +92,8 @@ the endpoints documented at `http://127.0.0.1:8000/docs`.
 | POST | `/api/v1/auth/register` | Create workspace and initial admin |
 | POST | `/api/v1/auth/login` | Obtain JWT access token |
 | GET | `/api/v1/auth/me` | Current user profile |
+| POST | `/api/v1/auth/users` | Create a tenant member (admin only) |
+| GET | `/api/v1/auth/users` | List tenant members (admin only) |
 | POST | `/api/v1/documents/upload` | Upload PDF/DOCX |
 | GET | `/api/v1/documents` | List tenant documents |
 | GET | `/api/v1/documents/{id}` | Read tenant document metadata |
@@ -123,7 +125,7 @@ administrative data migration to make old documents available in a new workspace
   decisions; citations establish retrieved evidence, not factual correctness.
 - Original file bytes are not retained. Malware scanning, object storage, quotas, rate limiting,
   audit logging, secrets management and end-to-end database tests remain outstanding.
-- The frontend is a starter workspace and does not yet implement the full authenticated workflow.
+- The frontend now supports registration/login, document upload/list/delete and source-cited question submission.
 
 ## License
 
