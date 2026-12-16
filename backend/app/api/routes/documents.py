@@ -1,4 +1,4 @@
-"""Document upload and metadata endpoints backed by PostgreSQL."""
+"""Authenticated document upload and tenant-scoped metadata endpoints."""
 
 from typing import Annotated
 from uuid import UUID
@@ -7,9 +7,11 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.api.dependencies import get_current_user
 from app.core.config import get_settings
 from app.db.session import get_db
 from app.models.document import Document
+from app.models.identity import User
 from app.schemas.document import DocumentSummary, DocumentUploadResponse
 from app.services.document_extractor import UnsupportedDocumentError
 from app.services.ingestion import DocumentIngestionService
@@ -18,15 +20,14 @@ router = APIRouter(prefix="/documents", tags=["documents"])
 
 
 @router.post(
-    "/upload",
-    response_model=DocumentUploadResponse,
-    status_code=status.HTTP_201_CREATED,
+    "/upload", response_model=DocumentUploadResponse, status_code=status.HTTP_201_CREATED
 )
 async def upload_document(
     file: Annotated[UploadFile, File()],
     session: Annotated[Session, Depends(get_db)],
+    user: Annotated[User, Depends(get_current_user)],
 ) -> DocumentUploadResponse:
-    """Validate, extract, chunk and persist PDF/DOCX without storing original bytes."""
+    """Validate and persist PDF/DOCX content inside the caller's tenant."""
     filename = file.filename or "upload"
     settings = get_settings()
     extension = "." + filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
@@ -34,10 +35,7 @@ async def upload_document(
         raise HTTPException(status_code=415, detail="Only PDF and DOCX files are supported")
     content = await file.read(settings.max_upload_bytes + 1)
     if len(content) > settings.max_upload_bytes:
-        raise HTTPException(
-            status_code=413,
-            detail="Uploaded file exceeds the configured size limit",
-        )
+        raise HTTPException(status_code=413, detail="Uploaded file exceeds the configured size limit")
     if not content:
         raise HTTPException(status_code=422, detail="Uploaded file is empty")
     try:
@@ -46,6 +44,8 @@ async def upload_document(
             filename,
             file.content_type or "application/octet-stream",
             content,
+            tenant_id=user.tenant_id,
+            owner_id=user.id,
         )
         session.commit()
         session.refresh(document)
@@ -61,17 +61,21 @@ async def upload_document(
     finally:
         await file.close()
     return DocumentUploadResponse(
-        id=document.id,
-        filename=document.filename,
-        status=document.status,
-        created_at=document.created_at,
+        id=document.id, filename=document.filename, status=document.status, created_at=document.created_at
     )
 
 
 @router.get("", response_model=list[DocumentSummary])
-def list_documents(session: Annotated[Session, Depends(get_db)]) -> list[DocumentSummary]:
-    """Return newest-first metadata; authorization is not yet implemented."""
-    rows = session.scalars(select(Document).order_by(Document.created_at.desc())).all()
+def list_documents(
+    session: Annotated[Session, Depends(get_db)],
+    user: Annotated[User, Depends(get_current_user)],
+) -> list[DocumentSummary]:
+    """List only documents belonging to the authenticated tenant."""
+    rows = session.scalars(
+        select(Document)
+        .where(Document.tenant_id == user.tenant_id)
+        .order_by(Document.created_at.desc())
+    ).all()
     return [DocumentSummary.model_validate(row) for row in rows]
 
 
@@ -79,9 +83,31 @@ def list_documents(session: Annotated[Session, Depends(get_db)]) -> list[Documen
 def get_document(
     document_id: UUID,
     session: Annotated[Session, Depends(get_db)],
+    user: Annotated[User, Depends(get_current_user)],
 ) -> DocumentSummary:
-    """Return document metadata or HTTP 404."""
-    row = session.get(Document, document_id)
+    """Return metadata only when the document belongs to the current tenant."""
+    row = session.scalar(
+        select(Document).where(
+            Document.id == document_id, Document.tenant_id == user.tenant_id
+        )
+    )
     if row is None:
         raise HTTPException(status_code=404, detail="Document not found")
     return DocumentSummary.model_validate(row)
+
+
+@router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_document(
+    document_id: UUID,
+    session: Annotated[Session, Depends(get_db)],
+    user: Annotated[User, Depends(get_current_user)],
+) -> None:
+    """Allow tenant admins or the document owner to delete a document and its chunks."""
+    statement = select(Document).where(
+        Document.id == document_id, Document.tenant_id == user.tenant_id
+    )
+    row = session.scalar(statement)
+    if row is None or (user.role != "admin" and row.owner_id != user.id):
+        raise HTTPException(status_code=404, detail="Document not found")
+    session.delete(row)
+    session.commit()
