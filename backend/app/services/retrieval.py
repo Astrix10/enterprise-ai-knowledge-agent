@@ -1,4 +1,4 @@
-"""pgvector similarity search for document passages."""
+"""Tenant-scoped pgvector similarity search for document passages."""
 
 from dataclasses import dataclass
 from uuid import UUID
@@ -23,14 +23,16 @@ class SearchResult:
 
 
 class VectorRetrievalService:
-    """Retrieve the nearest embedded chunks using PostgreSQL cosine distance."""
+    """Retrieve nearest embedded chunks from a single tenant using cosine distance."""
 
     def __init__(self, embedder: EmbeddingProvider) -> None:
         """Inject an embedding provider so query and ingestion vectors stay compatible."""
         self.embedder = embedder
 
-    def search(self, session: Session, question: str, top_k: int = 5) -> list[SearchResult]:
-        """Return the closest processed-document passages, ordered by cosine distance."""
+    def search(
+        self, session: Session, question: str, tenant_id: UUID, top_k: int = 5
+    ) -> list[SearchResult]:
+        """Return nearest passages while applying a mandatory tenant boundary."""
         if not question.strip():
             raise ValueError("question must not be empty")
         if not 1 <= top_k <= 20:
@@ -48,7 +50,11 @@ class VectorRetrievalService:
                 distance,
             )
             .join(Document, Document.id == DocumentChunk.document_id)
-            .where(Document.status == "processed", DocumentChunk.embedding.is_not(None))
+            .where(
+                Document.tenant_id == tenant_id,
+                Document.status == "processed",
+                DocumentChunk.embedding.is_not(None),
+            )
             .order_by(distance)
             .limit(top_k)
         )
