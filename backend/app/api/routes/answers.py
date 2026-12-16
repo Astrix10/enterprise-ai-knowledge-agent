@@ -24,7 +24,9 @@ def ask_knowledge(
 ) -> AskResponse:
     """Answer from the authenticated tenant's indexed documents only."""
     try:
-        service = GroundedAnswerService(get_embedding_provider(), get_llm_provider())
+        llm_provider = get_llm_provider()
+        embedding_provider = get_embedding_provider()
+        service = GroundedAnswerService(embedding_provider, llm_provider)
         result = service.answer(session, user.tenant_id, request.question, request.top_k)
     except RuntimeError as error:
         raise HTTPException(status_code=503, detail=str(error)) from error
