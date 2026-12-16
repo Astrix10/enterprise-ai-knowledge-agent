@@ -25,7 +25,7 @@ def verify_password(password: str, password_hash: str) -> bool:
 def create_access_token(user_id: UUID, tenant_id: UUID, role: str) -> str:
     """Issue a short-lived JWT with identity and tenant claims."""
     settings = get_settings()
-    if settings.app_env.lower() in {"production", "prod"} and len(settings.jwt_secret_key) < 32:
+    if settings.app_env.lower() in {"production", "prod"} and len(settings.jwt_secret_key) < 32 or settings.jwt_secret_key == "dev-only-secret":
         raise RuntimeError("JWT_SECRET_KEY must contain at least 32 characters in production")
     expires_at = datetime.now(UTC) + timedelta(minutes=settings.access_token_minutes)
     payload = {
@@ -41,6 +41,6 @@ def create_access_token(user_id: UUID, tenant_id: UUID, role: str) -> str:
 def decode_access_token(token: str) -> dict:
     """Validate signature, algorithm and expiry before returning token claims."""
     settings = get_settings()
-    if settings.app_env.lower() in {"production", "prod"} and len(settings.jwt_secret_key) < 32:
+    if settings.app_env.lower() in {"production", "prod"} and len(settings.jwt_secret_key) < 32 or settings.jwt_secret_key == "dev-only-secret":
         raise RuntimeError("JWT_SECRET_KEY must contain at least 32 characters in production")
     return jwt.decode(token, settings.jwt_secret_key, algorithms=["HS256"])
