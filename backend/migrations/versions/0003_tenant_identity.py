@@ -17,18 +17,33 @@ def upgrade() -> None:
         "tenants",
         sa.Column("id", sa.Uuid(as_uuid=True), primary_key=True),
         sa.Column("name", sa.String(160), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.func.now(),
+            nullable=False,
+        ),
     )
     op.create_table(
         "users",
         sa.Column("id", sa.Uuid(as_uuid=True), primary_key=True),
-        sa.Column("tenant_id", sa.Uuid(as_uuid=True), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "tenant_id",
+            sa.Uuid(as_uuid=True),
+            sa.ForeignKey("tenants.id", ondelete="CASCADE"),
+            nullable=False,
+        ),
         sa.Column("email", sa.String(320), nullable=False),
         sa.Column("full_name", sa.String(160), nullable=False),
         sa.Column("password_hash", sa.String(255), nullable=False),
         sa.Column("role", sa.String(30), nullable=False, server_default="member"),
         sa.Column("is_active", sa.Boolean(), nullable=False, server_default=sa.true()),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.func.now(),
+            nullable=False,
+        ),
         sa.UniqueConstraint("email", name="uq_users_email"),
     )
     op.create_index("ix_users_email", "users", ["email"], unique=True)
@@ -41,10 +56,20 @@ def upgrade() -> None:
     op.execute(f"UPDATE documents SET tenant_id = '{LEGACY_TENANT_ID}'")
     op.alter_column("documents", "tenant_id", nullable=False)
     op.create_foreign_key(
-        "fk_documents_tenant_id", "documents", "tenants", ["tenant_id"], ["id"], ondelete="CASCADE"
+        "fk_documents_tenant_id",
+        "documents",
+        "tenants",
+        ["tenant_id"],
+        ["id"],
+        ondelete="CASCADE",
     )
     op.create_foreign_key(
-        "fk_documents_owner_id", "documents", "users", ["owner_id"], ["id"], ondelete="SET NULL"
+        "fk_documents_owner_id",
+        "documents",
+        "users",
+        ["owner_id"],
+        ["id"],
+        ondelete="SET NULL",
     )
     op.create_index("ix_documents_tenant_id", "documents", ["tenant_id"])
 
