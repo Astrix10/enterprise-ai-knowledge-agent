@@ -44,8 +44,10 @@ class GroundedAnswerService:
     def answer(
         self, session: Session, tenant_id: UUID, question: str, top_k: int = 5
     ) -> GroundedAnswer:
-        """Generate a grounded answer and reject citations outside the supplied evidence set."""
-        matches = self.retrieval.search(session, question, top_k, tenant_id=tenant_id)
+        """Generate a grounded answer and reject unsupported citation references."""
+        matches = self.retrieval.search(
+            session, question, tenant_id=tenant_id, top_k=top_k
+        )
         if not matches:
             return GroundedAnswer(
                 answer="I could not find relevant evidence in the documents available to your workspace.",
@@ -61,13 +63,13 @@ class GroundedAnswerService:
             )
             for item in matches
         ]
-        prompt = self.prompt_builder.build(question, passages)
-        answer = self.llm.generate(prompt)
-        valid_indices = set(range(1, len(matches) + 1))
+        answer = self.llm.generate(self.prompt_builder.build(question, passages))
         referenced = {int(value) for value in _CITATION_PATTERN.findall(answer)}
-        invalid = referenced - valid_indices
-        if invalid:
-            raise ValueError("The language model returned a citation that was not in the evidence set")
+        valid_indices = set(range(1, len(matches) + 1))
+        if referenced - valid_indices:
+            raise ValueError("The language model returned a citation outside the evidence set")
+        if not referenced:
+            raise ValueError("The language model did not cite any retrieved evidence")
         sources = [
             CitedSource(
                 document_id=item.document_id,
@@ -75,7 +77,7 @@ class GroundedAnswerService:
                 page_number=item.page_number,
                 chunk_index=item.chunk_index,
             )
-            for item in matches
-            if (item_index := matches.index(item) + 1) in referenced
+            for index, item in enumerate(matches, start=1)
+            if index in referenced
         ]
         return GroundedAnswer(answer=answer, sources=sources)
