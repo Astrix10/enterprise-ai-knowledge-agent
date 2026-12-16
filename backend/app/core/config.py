@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     max_upload_bytes: int = 10 * 1024 * 1024
     embedding_provider: Literal["development", "sentence-transformers"] = "development"
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
-    jwt_secret_key: str = "unsafe-development-secret-change-this-before-deployment"
+    jwt_secret_key: str = "dev-only-secret"
     access_token_minutes: int = 30
     llm_provider: Literal["disabled", "openai"] = "disabled"
     llm_api_key: str = ""
