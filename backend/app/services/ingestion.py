@@ -13,7 +13,12 @@ from app.services.embedding import EmbeddingProvider, get_embedding_provider
 class DocumentIngestionService:
     """Persist metadata and page-aware chunks in the caller's transaction."""
 
-    def __init__(self, extractor=None, chunker=None, embedder: EmbeddingProvider | None = None) -> None:
+    def __init__(
+        self,
+        extractor=None,
+        chunker=None,
+        embedder: EmbeddingProvider | None = None,
+    ) -> None:
         """Allow pipeline components to be replaced in isolated unit tests."""
         self.extractor = extractor or DocumentExtractor()
         self.chunker = chunker or TextChunker()
