@@ -50,7 +50,10 @@ class GroundedAnswerService:
         )
         if not matches:
             return GroundedAnswer(
-                answer="I could not find relevant evidence in the documents available to your workspace.",
+                answer=(
+                    "I could not find relevant evidence in the documents "
+                    "available to your workspace."
+                ),
                 sources=[],
             )
         passages = [
